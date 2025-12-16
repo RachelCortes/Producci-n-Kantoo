@@ -1,0 +1,43 @@
+@{
+    ViewData["Title"] = "Olvidé mi contraseña";
+}
+
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-body">
+                    <h3 class="card-title text-center">Restablecer contraseña</h3>
+                    
+                    @if (ViewBag.Error != null)
+                    {
+                        <div class="alert alert-danger">
+                            @ViewBag.Error
+                        </div>
+                    }
+
+                    @if (ViewBag.Success != null)
+                    {
+                        <div class="alert alert-success">
+                            @ViewBag.Success
+                        </div>
+                    }
+
+                    <form method="post">
+                        <div class="form-group">
+                            <label for="correo">Correo electrónico</label>
+                            <input type="email" class="form-control" id="correo" name="correo" required>
+                            <small class="form-text text-muted">Ingresa el correo asociado a tu cuenta.</small>
+                        </div>
+                        <div class="text-center mt-4">
+                            <button type="submit" class="btn btn-primary">Enviar instrucciones</button>
+                        </div>
+                        <div style="text-align:center; margin-top: 15px;">
+                            <a asp-page="/OlvideContrasena">¿Olvidó su contraseña?</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

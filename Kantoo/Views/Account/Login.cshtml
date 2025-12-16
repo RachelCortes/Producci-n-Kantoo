@@ -1,0 +1,105 @@
+﻿@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Login - Kantoo</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" />
+    <style>
+        body {
+            background-color: #f0f4f8;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        .login-container {
+            background-color: #1d2a3a;
+            padding: 2rem;
+            border-radius: 0.8rem;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.2);
+            color: #cbd5e0;
+            width: 100%;
+            max-width: 400px;
+        }
+
+        .form-control {
+            border-radius: 0.4rem;
+            border: 1.5px solid #394a5a;
+            background-color: #273847;
+            color: #cbd5e0;
+        }
+
+            .form-control:focus {
+                border-color: #007bff;
+                background-color: #1d2a3a;
+                box-shadow: 0 0 8px rgba(0,123,255,0.6);
+                color: #cbd5e0;
+            }
+
+        .btn-primary {
+            background-color: #007bff;
+            border-color: #007bff;
+            font-weight: 600;
+            border-radius: 0.4rem;
+        }
+
+            .btn-primary:hover {
+                background-color: #0056b3;
+                border-color: #0056b3;
+            }
+
+        .alert-danger {
+            background-color: #b02a37;
+            color: #f8d7da;
+            padding: 0.5rem;
+            border-radius: 0.3rem;
+            font-size: 0.9rem;
+            margin-bottom: 1rem;
+        }
+
+        .forgot-link a {
+            color: #9fd3ff;
+            text-decoration: none;
+        }
+        .forgot-link a:hover {
+            color: #dbefff;
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <div class="login-container">
+        <h2 class="text-center mb-4">Iniciar Sesión</h2>
+
+        @if (ViewBag.Error != null)
+        {
+            <div class="alert alert-danger">@ViewBag.Error</div>
+        }
+
+        <form method="post">
+            <div class="mb-3">
+                <label for="email" class="form-label">Email</label>
+                <input type="email" id="email" name="email" class="form-control" required />
+            </div>
+            <div class="mb-3">
+                <label for="password" class="form-label">Contraseña</label>
+                <input type="password" id="password" name="password" class="form-control" required />
+            </div>
+            <div class="d-grid">
+                <button type="submit" class="btn btn-primary">Ingresar</button>
+            </div>
+
+            <div class="forgot-link text-center mt-3">
+                <a asp-controller="Account" asp-action="OlvideContrasena">¿Olvidó su contraseña?</a>
+            </div>
+        </form>
+    </div>
+</body>
+</html>

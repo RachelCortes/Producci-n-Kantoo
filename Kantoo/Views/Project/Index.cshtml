@@ -1,0 +1,812 @@
+﻿@model List<Kantoo.Models.ProjectModel>
+@{
+    ViewBag.Title = "Project";
+    var listaEmpresas = ViewBag.ListaEmpresas as List<Kantoo.Models.EmpresaModel>;
+    var listaUsuarios = ViewBag.ListaUsuarios as List<Kantoo.Models.UsuarioModel>;
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Gestión de Proyectos - Kantoo</title>
+
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+
+    <style>
+        /* Estilos para la tabla del historial */
+        #historialContenido table {
+            background-color: #1e1e1e;
+            border-collapse: collapse;
+            width: 100%;
+            color: white;
+            font-size: 0.9rem;
+        }
+
+        #historialContenido th {
+            background-color: #343a40;
+            color: white;
+            padding: 8px;
+            text-align: left;
+            font-weight: bold;
+            border-bottom: 2px solid #495057;
+        }
+
+        #historialContenido td {
+            padding: 8px;
+            border-bottom: 1px solid #495057;
+        }
+
+        #historialContenido tr:nth-child(even) {
+            background-color: #2d2d2d;
+        }
+
+        #historialContenido tr:hover {
+            background-color: #3a3a3a;
+            transition: background-color 0.2s;
+        }
+
+        #historialContenido .text-muted {
+            color: #adb5bd !important;
+        }
+        body {
+            background-color: #f0f4f8;
+            color: #2d3748;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        main#main-content {
+            padding: 2rem 2.5rem;
+            margin-top: 64px;
+        }
+
+        h1 {
+            font-weight: 700;
+            color: #1d2a3a;
+            margin-bottom: 2rem;
+            text-align: center;
+        }
+
+        table {
+            background: white;
+            border-radius: 0.5rem;
+            box-shadow: 0 3px 10px rgb(0 0 0 / 0.1);
+            overflow: hidden;
+            width: 100%;
+        }
+
+        thead {
+            background-color: #1d2a3a;
+            color: white;
+        }
+
+            thead th, tbody td {
+                padding: 0.75rem 1rem;
+                vertical-align: middle;
+            }
+
+        tbody tr:hover {
+            background-color: #e9f2ff;
+        }
+
+        .modal-content {
+            border-radius: 0.8rem;
+            background-color: #1d2a3a;
+            color: #cbd5e0;
+        }
+
+        .form-control {
+            border-radius: 0.4rem;
+            background-color: #273847;
+            color: #cbd5e0;
+        }
+
+        /* Botones de acciones: ordenar, tamaños y colores consistentes */
+        .action-group {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: flex-end;
+        }
+
+        th.actions-col, td.actions-col {
+            min-width: 220px;
+            white-space: nowrap;
+            text-align: right;
+            vertical-align: middle;
+        }
+
+        .btn-info, .btn-danger, .btn-secondary {
+            border-radius: 0.4rem;
+            font-weight: 600;
+            transition: background-color 0.2s ease;
+        }
+
+        /* Preserve bootstrap default colors for info/danger; customize secondary */
+        .btn-secondary { background-color: #6c757d; color: #fff; }
+        .btn-secondary:hover { background-color: #5a6268; }
+
+        label {
+            font-weight: 600;
+        }
+
+        .alert-danger {
+            background-color: #b02a37;
+            color: #f8d7da;
+            font-size: 0.85rem;
+            padding: 0.3rem 0.75rem;
+            border-radius: 0.3rem;
+            margin-top: 0.25rem;
+        }
+    </style>
+</head>
+
+<body>
+    <partial name="_SideBarPartial" />
+    
+    <partial name="_HeaderPartial" />
+
+    <main id="main-content" role="main">
+        <h1>Gestión de Proyectos</h1>
+
+
+
+        @if (TempData["Mensaje"] != null)
+        {
+            <div class="alert alert-success text-center">@TempData["Mensaje"]</div>
+        }
+        @if (TempData["Error"] != null)
+        {
+            <div class="alert alert-danger text-center">@TempData["Error"]</div>
+        }
+        
+        <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+
+            <!-- Botón de Exportación -->
+            <div class="dropdown">
+                <button class="btn btn-primary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                    Exportar Proyectos
+                </button>
+                <ul class="dropdown-menu">
+                    <!-- Exportar TODO -->
+                    <li>
+                        <a class="dropdown-item" href="#"
+                        onclick="event.preventDefault(); window.location.href='/Project/ExportarProyectosCsv'">
+                            CSV (Todos los proyectos)
+                        </a>
+                    </li>
+
+                    <!-- Exportar por Fecha -->
+                    <li><hr class="dropdown-divider"></li>
+                    <li>
+                        <div class="px-3 py-2">
+                            <input type="date" class="form-control form-control-sm mb-1" id="inicioProyectos" placeholder="Fecha inicio" />
+                            <input type="date" class="form-control form-control-sm mb-1" id="finProyectos" placeholder="Fecha fin" />
+                            <button class="btn btn-sm btn-outline-primary w-100"
+                                    onclick="event.preventDefault();
+                                    const ini=document.getElementById('inicioProyectos').value;
+                                    const fin=document.getElementById('finProyectos').value;
+                                    if (!ini || !fin) { alert('Seleccione ambas fechas'); return; }
+                                    if (new Date(ini)>
+                                new Date(fin)) { alert('Rango de fechas inválido'); return; }
+                                window.location.href = '/Project/ExportarProyectosCsv?fechaInicio=' + ini + '&fechaFin=' + fin;">
+                                Exportar CSV por Fecha
+                            </button>
+                        </div>
+                    </li>
+                </ul>
+            </div>
+
+
+            <!-- Izquierda: Botón Nuevo Proyecto -->
+            <button class="btn btn-primary" onclick="openProjectModal()">Nuevo Proyecto</button>
+
+            <!-- Derecha: Campo de búsqueda -->
+            <div class="d-flex gap-2">
+                <div class="input-group" style="min-width: 300px;">
+                    <input type="text" id="searchInput" class="form-control bg-white text-dark" " placeholder="Buscar por nombre o descripción..." onkeyup="filtrarProyectos()" />
+                    <button class="btn btn-outline-secondary" type="button" onclick="filtrarProyectos()">Filtrar</button>
+                </div>
+            </div>
+        </div>
+
+        <table class="table table-striped table-hover" id="projectTable" aria-label="Listado de proyectos">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Nombre</th>
+                    <th>Empresa</th>
+                    <th>Usuario</th>
+                    <th>Fecha Creación</th>
+                    <th>Fecha Fin</th>
+                    <th>Estado</th>
+                    <th>Descripción</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var project in Model)
+                {
+                    <tr data-nombre="@project.NombreProyecto.ToLower()" data-descripcion="@project.Descripcion.ToLower()">
+                        <td>@project.ProyectoID</td>
+                        <td>
+                            <a href="@Url.Action("TareasProyecto", "Project", new { id = project.ProyectoID })"
+                               class="text-decoration-none text-primary fw-semibold">
+                                @project.NombreProyecto
+                            </a>
+                        </td>
+                        <td>
+                            @{
+                                var empresa = listaEmpresas?.FirstOrDefault(e => e.EmpresaID == project.EmpresaID);
+                                @empresa?.NombreEmpresa
+                            }
+                        </td>
+                        <td>
+                            @{
+                                var usuario = listaUsuarios?.FirstOrDefault(u => u.UsuarioID == project.UsuarioID);
+                                @usuario?.NombreUsuario
+                            }
+                        </td>
+                        <td>@project.FechaCreacion</td>
+                        <td>@project.FechaFin</td>
+                        <td>@project.Estado</td>
+                        <td>@project.Descripcion</td>
+                        <td class="actions-col">
+                            <div class="action-group">
+                                <button class="btn btn-info btn-sm" onclick="openEditModal(@project.ProyectoID)">Editar</button>
+                                <form asp-action="Eliminar" asp-controller="Project" asp-route-id="@project.ProyectoID" method="post" style="display:inline;" onsubmit="return confirm('¿Está seguro de eliminar este proyecto?');">
+                                    <button type="submit" class="btn btn-danger btn-sm">Eliminar</button>
+                                </form>
+                                <button class="btn btn-secondary btn-sm" onclick="mostrarHistorial(@project.ProyectoID)">
+                                    <i class="bi bi-clock-history"></i> Historial
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </main>
+
+    <!-- Modal Crear Proyecto -->
+
+
+    <div class="modal fade" id="createProjectModal" tabindex="-1" aria-labelledby="createProjectModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <form id="createProjectForm" class="modal-content" action="@Url.Action("GuardarProyecto", "Project")" method="post">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="createProjectModalLabel">Nuevo Proyecto</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <!-- Campos con name -->
+
+                    <div class="mb-3">
+                        <label for="projectName" class="form-label">Nombre</label>
+                        <input type="text" name="NombreProyecto" id="projectName" class="form-control" required />
+                    </div>
+
+                    <!-- Empresa -->
+                    <div class="mb-3">
+                        <label for="projectCompany" class="form-label">Empresa</label>
+                        <select name="EmpresaID" id="projectCompany" class="form-control" required>
+                            <option value="">-- Seleccione --</option>
+                            @if (ViewBag.ListaEmpresas != null)
+                            {
+                                foreach (var empresa in ViewBag.ListaEmpresas)
+                                {
+                                    <option value="@empresa.EmpresaID">@empresa.NombreEmpresa</option>
+                                }
+                            }
+                        </select>
+                    </div>
+
+                    <!-- Usuario -->
+                    <div class="mb-3">
+                        <label for="UsuarioID" class="form-label">Usuario</label>
+                        <select name="UsuarioID" id="UsuarioID" class="form-control" required>
+                            <option value="">-- Seleccione --</option>
+                            @if (ViewBag.ListaUsuarios != null)
+                            {
+                                foreach (var usuario in ViewBag.ListaUsuarios)
+                                {
+                                    <option value="@usuario.UsuarioID">@usuario.NombreUsuario</option>
+                                }
+                            }
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="startDate" class="form-label">Fecha Inicio</label>
+                        <input type="date" name="FechaCreacion" id="startDate" class="form-control" required />
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="endDate" class="form-label">Fecha Fin</label>
+                        <input type="date" name="FechaFin" id="endDate" class="form-control" />
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="Descripcion" class="form-label">Descripcion</label>
+                        <input type="text" name="Descripcion" id="Descripcion" class="form-control"  />
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="status" class="form-label">Estado</label>
+                        <select name="Estado" id="status" class="form-control">
+                            <option>Planeado</option>
+                            <option>En progreso</option>
+                            <option>Finalizado</option>
+                        </select>
+                    </div>
+
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Editar Proyecto -->
+
+
+    <div class="modal fade" id="editProjectModal" tabindex="-1" aria-labelledby="editProjectModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <form id="editProjectForm" class="modal-content"  action="@Url.Action("GuardarEdicion", "Project")" method="post">
+
+                <div class="modal-header">
+                    <h5 class="modal-title" id="editProjectModalLabel">Editar Proyecto</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <!-- Campos con name -->
+                    <input type="hidden" name="ProyectoID" id="EprojectId" />
+                    <div class="mb-3">
+                        <label for="projectName" class="form-label">Nombre</label>
+                        <input type="text" name="NombreProyecto" id="EprojectName" class="form-control" required />
+                    </div>
+
+
+                    <div class="mb-3">
+                        <label for="startDate" class="form-label">Fecha Inicio</label>
+                        <input type="date" name="FechaCreacion" id="EstartDate" class="form-control" required />
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="endDate" class="form-label">Fecha Fin</label>
+                        <input type="date" name="FechaFin" id="EendDate" class="form-control" value="" />
+                    </div>
+
+                    <!-- Empresa -->
+                    <div class="mb-3">
+                        <label for="EprojectCompany" class="form-label">Empresa</label>
+                        <select name="EmpresaID" id="EprojectCompany" class="form-control" required>
+                            <option value="">-- Seleccione --</option>
+                            @if (ViewBag.ListaEmpresas != null)
+                            {
+                                foreach (var empresa in ViewBag.ListaEmpresas)
+                                {
+                                    <option value="@empresa.EmpresaID">@empresa.NombreEmpresa</option>
+                                }
+                            }
+                        </select>
+                    </div>
+
+                    <!-- Usuario -->
+                    <div class="mb-3">
+                        <label for="EUsuarioID" class="form-label">Usuario</label>
+                        <select name="UsuarioID" id="EUsuarioID" class="form-control" required>
+                            <option value="">-- Seleccione --</option>
+                            @if (ViewBag.ListaUsuarios != null)
+                            {
+                                foreach (var usuario in ViewBag.ListaUsuarios)
+                                {
+                                    <option value="@usuario.UsuarioID">@usuario.NombreUsuario</option>
+                                }
+                            }
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="Descripcion" class="form-label">Descripcion</label>
+                        <input type="text" name="Descripcion" id="EDescripcion" class="form-control" />
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="status" class="form-label">Estado</label>
+                        <select name="Estado" id="Estatus" class="form-control">
+                            <option value="Planeado">Planeado</option>
+                            <option value="En progreso">En progreso</option>
+                            <option value="Finalizado">Finalizado</option>
+                        </select>
+                    </div>
+
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal de Historial de Cambios -->
+    <div class="modal fade" id="historialModal" tabindex="-1" aria-labelledby="historialModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content bg-dark text-white">
+                <div class="modal-header bg-primary">
+                    <h5 class="modal-title" id="historialModalLabel">Historial de Cambios - Proyecto <span id="historialProyectoId"></span></h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div id="historialContenido">
+                        <p class="text-muted">Cargando historial...</p>
+                    </div>
+                </div>
+                <div class="modal-footer bg-dark border-top border-secondary">
+                    <button type="button" class="btn btn-outline-light" data-bs-dismiss="modal">Cerrar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- Librerías para PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.25/jspdf.plugin.autotable.min.js"></script>
+    <script>
+        window.jsPDF = window.jspdf.jsPDF;
+    </script>
+
+
+    <script>
+        // Crear modal si el elemento existe (evita excepción si el id no está en la vista)
+        let projectModal = null;
+        try {
+            const _pm = document.getElementById('projectModal');
+            if (_pm) projectModal = new bootstrap.Modal(_pm);
+        } catch (e) {
+            console.warn('projectModal no está presente o no pudo inicializarse');
+        }
+
+        let companies = [
+            { id: 1, name: "Empresa A" },
+            { id: 2, name: "Empresa B" }
+        ];
+
+        let projects = [
+            { id: 1, name: "Proyecto Alpha", companyId: 1, startDate: "2025-08-10", endDate: "2025-09-15", status: "En progreso" }
+        ];
+
+
+        function openProjectModal() {
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('startDate').value = today;
+            document.getElementById('projectName').value = '';
+            document.getElementById('Descripcion').value = '';
+            document.getElementById('endDate').value = '';
+            document.getElementById('projectCompany').selectedIndex = 0;
+            document.getElementById('UsuarioID').selectedIndex = 0;
+            document.getElementById('status').selectedIndex = 0;
+
+            const modal = new bootstrap.Modal(document.getElementById('createProjectModal'));
+            modal.show();
+        }
+        function openEditModal(proyectoId) {
+            // Asegurar que el hidden tenga el id del proyecto inmediatamente
+            try {
+                const hid = document.getElementById('EprojectId');
+                if (hid) hid.value = proyectoId;
+            } catch (e) { /* no bloquear */ }
+            // Use query string to be compatible with routing and add basic error handling
+            const url = '@Url.Action("ObtenerProyectoJson", "Project")' + '?id=' + proyectoId;
+            fetch(url)
+                .then(response => response.json())
+                .then(proyecto => {
+                    console.log("Datos recibidos:", proyecto);
+
+                    if (!proyecto) {
+                        alert('Respuesta vacía del servidor');
+                        return;
+                    }
+                    if (proyecto.error) {
+                        alert(proyecto.error || 'Proyecto no encontrado');
+                        return;
+                    }
+
+                    // Normalizar respuesta: soportar camelCase, PascalCase o envoltura
+                    const raw = proyecto.proyecto || proyecto.data || proyecto || {};
+                    function val(obj, ...keys) {
+                        for (const k of keys) {
+                            if (obj[k] !== undefined && obj[k] !== null) return obj[k];
+                        }
+                        return undefined;
+                    }
+
+                    const normalized = {
+                        ProyectoID: val(raw, 'ProyectoID', 'proyectoID', 'proyectoId', 'id'),
+                        NombreProyecto: val(raw, 'NombreProyecto', 'nombreProyecto', 'name'),
+                        Descripcion: val(raw, 'Descripcion', 'descripcion', 'description'),
+                        EmpresaID: val(raw, 'EmpresaID', 'empresaID', 'empresaId', 'companyId'),
+                        UsuarioID: val(raw, 'UsuarioID', 'usuarioID', 'usuarioId', 'userId'),
+                        FechaCreacion: val(raw, 'FechaCreacion', 'fechaCreacion', 'startDate'),
+                        FechaFin: val(raw, 'FechaFin', 'fechaFin', 'endDate'),
+                        Estado: val(raw, 'Estado', 'estado', 'status')
+                    };
+
+                    const modalElement = document.getElementById('editProjectModal');
+                    if (!modalElement) {
+                        console.error("Modal no encontrado");
+                        return;
+                    }
+
+                    const modal = new bootstrap.Modal(modalElement);
+
+                    // Mapear campos recibidos usando objeto normalizado
+                    document.getElementById('EprojectId').value = normalized.ProyectoID ?? '';
+                    document.getElementById('EprojectName').value = normalized.NombreProyecto ?? '';
+
+                    // Selects por valor
+                    if (normalized.EmpresaID !== undefined && normalized.EmpresaID !== null) {
+                        document.getElementById('EprojectCompany').value = normalized.EmpresaID.toString();
+                    } else {
+                        document.getElementById('EprojectCompany').selectedIndex = 0;
+                    }
+
+                    if (normalized.UsuarioID !== undefined && normalized.UsuarioID !== null) {
+                        document.getElementById('EUsuarioID').value = normalized.UsuarioID.toString();
+                    } else {
+                        document.getElementById('EUsuarioID').selectedIndex = 0;
+                    }
+
+                    // Fechas: la acción devuelve FechaCreacion/FechaFin en yyyy-MM-dd
+                    if (normalized.FechaCreacion) {
+                        document.getElementById('EstartDate').value = (normalized.FechaCreacion || '').split('T')[0];
+                    }
+                    if (normalized.FechaFin) {
+                        document.getElementById('EendDate').value = (normalized.FechaFin || '').split('T')[0];
+                    } else {
+                        document.getElementById('EendDate').value = '';
+                    }
+
+                    document.getElementById('EDescripcion').value = normalized.Descripcion ?? '';
+                    document.getElementById('Estatus').value = normalized.Estado ?? 'Planeado';
+
+                    document.getElementById('editProjectModalLabel').textContent = 'Editar Proyecto';
+
+                    modal.show();
+                })
+                .catch(error => {
+                    console.error("Error al cargar los datos del proyecto:", error);
+                    alert('Error al cargar los datos del proyecto. Revisa la consola para más detalles.');
+                });
+        }
+
+        // Nota: no bloquear el envío en cliente para evitar falsos positivos; el servidor debe validar ProyectoID
+        // Añadir logging no intrusivo para depuración del ProyectoID al enviar el formulario
+        (function () {
+            const form = document.getElementById('editProjectForm');
+            if (!form) return;
+            form.addEventListener('submit', function () {
+                try {
+                    const hid = document.getElementById('EprojectId');
+                    console.log('Enviando formulario de edición. ProyectoID=', hid ? hid.value : '(no encontrado)');
+                    // Evitar enviar si ProyectoID está vacío
+                    if (!hid || !hid.value || hid.value.trim() === '') {
+                        alert('ID de proyecto faltante. Abra el modal de edición desde la lista antes de guardar.');
+                        event.preventDefault();
+                        return false;
+                    }
+                } catch (e) { console.warn('Error al loggear ProyectoID', e); }
+            });
+        })();
+
+        // Función de depuración: fuerza el envío del formulario de edición con ProyectoID vacío
+        function forceValidationAlert() {
+            const form = document.getElementById('editProjectForm');
+            if (!form) {
+                alert('Formulario de edición no encontrado.');
+                return;
+            }
+            // Limpiar el hidden para provocar el error en servidor
+            const hid = document.getElementById('EprojectId');
+            if (hid) hid.value = '';
+            // Rellenar campos mínimos para enviar
+            const name = document.getElementById('EprojectName'); if (name) name.value = 'Desarrollo de Portal Web2';
+            const start = document.getElementById('EstartDate'); if (start) start.value = '2025-10-01';
+            const empresa = document.getElementById('EprojectCompany'); if (empresa) empresa.selectedIndex = 1;
+            const usuario = document.getElementById('EUsuarioID'); if (usuario) usuario.selectedIndex = 1;
+            // Enviar el formulario
+            form.submit();
+        }
+
+        function editCompany(id) {
+          const c = companies.find(c => c.id === id);
+          if (!c) return alert("Empresa no encontrada");
+          clearCompanyForm();
+          document.getElementById("companyId").value = c.id;
+          document.getElementById("companyName").value = c.name;
+          document.getElementById("companyNIF").value = c.nif;
+          document.getElementById("companyContact").value = c.contact || "";
+          document.getElementById("companyModalLabel").textContent = "Editar Empresa";
+          companyModal.show();
+        }
+
+        function showError(id, msg) {
+            const el = document.getElementById(id);
+            el.textContent = msg;
+            el.classList.remove("d-none");
+        }
+        function hideError(id) {
+            const el = document.getElementById(id);
+            el.classList.add("d-none");
+        }
+        function parseSpanishDate(dateString) {
+            if (!dateString) return null;
+            const parts = dateString.split(' ');
+            const datePart = parts[0].split('/');
+            const timePart = parts[1] ? parts[1].split(':') : [0, 0, 0];
+
+            const day = parseInt(datePart[0], 10);
+            const month = parseInt(datePart[1], 10) - 1; 
+            const year = parseInt(datePart[2], 10);
+            const hour = parseInt(timePart[0], 10);
+            const minute = parseInt(timePart[1], 10);
+            const second = parseInt(timePart[2], 10);
+
+            return new Date(year, month, day, hour, minute, second);
+        }        
+
+        function filtrarProyectos() {
+            const searchTerm = document.getElementById('searchInput').value.trim().toLowerCase();
+            const tbody = document.querySelector('#projectTable tbody');
+            const filas = Array.from(tbody.querySelectorAll('tr'));
+
+            if (!searchTerm) {
+                filas.forEach(fila => fila.style.display = '');
+                // Asegurarse de que la fila de "no resultados" esté oculta
+                const noResultsRow = document.getElementById('noResultsRow');
+                if (noResultsRow) noResultsRow.style.display = 'none';
+                return;
+            }
+
+            filas.forEach(fila => {
+                // Ignorar la fila de "no resultados"
+                if (fila.id === 'noResultsRow') return;
+
+                const nombre = fila.dataset.nombre || '';
+                const descripcion = fila.dataset.descripcion || '';
+
+                // Buscar en nombre y descripción (insensible a mayúsculas)
+                if (nombre.includes(searchTerm) || descripcion.includes(searchTerm)) {
+                    fila.style.display = '';
+                } else {
+                    fila.style.display = 'none';
+                }
+            });
+
+            // Si no se encontraron resultados, mostrar mensaje
+            const visibleRows = filas.filter(fila => fila.style.display !== 'none' && fila.id !== 'noResultsRow');
+            const noResultsRow = document.getElementById('noResultsRow');
+
+            if (visibleRows.length === 0) {
+                // Si no existe la fila de "no resultados", créala
+                if (!noResultsRow) {
+                    const tr = document.createElement('tr');
+                    tr.id = 'noResultsRow';
+                    tr.innerHTML = `<td colspan="9" class="text-center">No se encontraron proyectos.</td>`;
+                    tbody.appendChild(tr);
+                } else {
+                    noResultsRow.style.display = '';
+                }
+            } else {
+                // Si hay resultados, oculta la fila de "no resultados"
+                if (noResultsRow) {
+                    noResultsRow.style.display = 'none';
+                }
+            }
+        }
+
+        // Función para recargar la tabla completa 
+        function reloadTable() {
+            location.reload();
+        }
+
+        // Inicializar la tabla con todos los proyectos al cargar
+        document.addEventListener('DOMContentLoaded', function () {
+            document.getElementById('searchInput').addEventListener('input', function () {
+                if (this.value.trim() === '') {
+                    filtrarProyectos();
+                }
+            });
+        });
+
+        // Mostrar filtros de fecha dinámicamente
+        function mostrarFiltrosFecha(formato) {
+            document.getElementById('filtroFechaCSV').classList.add('d-none');
+            document.getElementById('filtroFechaPDF').classList.add('d-none');
+
+            document.getElementById(`filtroFecha${formato.toUpperCase()}`).classList.remove('d-none');
+        }
+
+        // Función para descargar CSV
+        function descargarCSV(proyectos, nombreArchivo) {
+            const headers = ["ID", "Nombre", "Empresa", "Responsable", "Fecha Creación", "Fecha Fin", "Estado", "Descripción"];
+            const filas = proyectos.map(p => [
+                p.ProyectoID,
+                `"${p.NombreProyecto?.replace(/"/g, '""') || ''}"`,
+                `"${p.EmpresaNombre?.replace(/"/g, '""') || ''}"`,
+                `"${p.UsuarioNombre?.replace(/"/g, '""') || ''}"`,
+                p.FechaCreacion || '',
+                p.FechaFin || '',
+                `"${p.Estado?.replace(/"/g, '""') || ''}"`,
+                `"${p.Descripcion?.replace(/"/g, '""') || ''}"`
+            ].join(','));
+
+            const contenido = [headers.join(','), ...filas].join('\n');
+            const blob = new Blob([contenido], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = nombreArchivo;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function mostrarHistorial(proyectoId) {
+            const modal = new bootstrap.Modal(document.getElementById('historialModal'));
+            document.getElementById('historialProyectoId').textContent = proyectoId;
+            const contenido = document.getElementById('historialContenido');
+            contenido.innerHTML = '<p class="text-muted">Cargando historial...</p>';
+
+            fetch(`/Project/ObtenerHistorialJson?proyectoId=${proyectoId}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success && data.historial && data.historial.length > 0) {
+                        let html = `
+                            <div class="table-responsive">
+                                <table class="table table-sm">
+                                    <thead>
+                                        <tr>
+                                            <th>Usuario</th>
+                                            <th>Acción</th>
+                                            <th>Fecha</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>`;
+                        data.historial.forEach(item => {
+                            html += `
+                                <tr>
+                                    <td>${item.nombreUsuario || 'Sistema'}</td>
+                                    <td>${item.accion}</td>
+                                    <td>${item.fechaAccionFormateada || (new Date(item.fechaAccion).toLocaleString())}</td>
+                                </tr>`;
+                        });
+                        html += `</tbody></table></div>`;
+                        contenido.innerHTML = html;
+                    } else {
+                        contenido.innerHTML = '<p class="text-muted">No hay registros de cambios para este proyecto.</p>';
+                    }
+                })
+                .catch(error => {
+                    console.error('Error al cargar el historial:', error);
+                    contenido.innerHTML = '<p class="text-danger">Error al cargar el historial. Intente de nuevo.</p>';
+                });
+
+            modal.show();
+        }
+
+    </script>
+</body>
+</html>

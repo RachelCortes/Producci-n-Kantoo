@@ -1,0 +1,34 @@
+﻿<div id="sidebar">
+    <div class="logo-container text-center">
+        <a href="@Url.Action("Index", "Home")">
+            <img src="~/img/logo.png" alt="Kantoo Logo" class="sidebar-logo" />
+        </a>
+    </div>
+    <div class="nav-menu">
+        <a href="@Url.Action("Index", "Home")">Inicio</a>
+        <a href="@Url.Action("Index", "Notification")">Notificaciones</a>
+        <a href="@Url.Action("Index", "Company")">Empresas</a>
+        <a href="@Url.Action("Index", "Project")" class="active">Proyectos</a>
+
+        @* Presupuestos: visibles para Administrador (RolID=1) y Colaborador (RolID=2), oculto para Gestor (RolID=3) *@
+        @{
+            var rolIdClaim = User.FindFirst("RolID")?.Value;
+            int rolId = 0;
+            int.TryParse(rolIdClaim, out rolId);
+        }
+        @if (User.IsInRole("Administrador") || User.IsInRole("Colaborador") || rolId == 1 || rolId == 2)
+        {
+            <a href="@Url.Action("Index", "Presupuestos")">Presupuestos</a>
+        }
+
+        <a href="@Url.Action("Index", "Task")">Tareas</a>
+
+        @* Usuarios y Errores: solo visibles para Administrador *@
+        @if (User.IsInRole("Administrador") || rolId == 1)
+        {
+            <a href="@Url.Action("Index", "User")">Usuarios</a>
+            <a href="@Url.Action("Index", "Error")">Errores</a>
+        }
+
+    </div>
+</div>

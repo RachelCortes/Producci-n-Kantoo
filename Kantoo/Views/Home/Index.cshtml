@@ -1,0 +1,422 @@
+﻿@{
+    ViewData["Title"] = "Inicio - Dashboard";
+}
+<h2>Inicio</h2>
+
+<!-- Botón para descargar registros de errores en CSV -->
+<a class="btn btn-primary" href="@Url.Action("ExportCsv", "ErrorExport")" role="button" title="Exportar errores CSV">
+    Exportar errores (CSV)
+</a>
+
+<!-- Botón alternativo para descargar el log en texto plano -->
+<a class="btn btn-secondary ms-2" href="@Url.Action("DownloadPlain", "ErrorExport")" role="button" title="Descargar log">
+    Descargar log (.log)
+</a>
+
+<style>
+    /* Pequeños ajustes para que las tarjetas de accesos rápidos se vean coherentes */
+    .quick-access-card {
+        cursor: pointer;
+        transition: transform 0.2s ease;
+    }
+    .quick-access-card:hover {
+        transform: scale(1.05);
+        box-shadow: 0 0 10px rgba(0,0,0,0.2);
+    }
+    .priority-high {
+        border-left: 4px solid #dc3545; /* rojo para alta prioridad */
+    }
+    .task-item {
+        cursor: pointer;
+    }
+</style>
+
+<main id="main-content" role="main" class="p-4" style="margin: 0; padding: 1rem; min-height:calc(100vh - 2rem); background: #f0f4f8;">
+
+    <!-- === Cards resumen rápidos === -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card text-white bg-primary shadow-sm">
+                <div class="card-header">Clientes</div>
+                <div class="card-body">
+                    <h3 class="card-title">@Model.TotalClientes</h3>
+                    <p class="card-text">Clientes registrados</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card text-white bg-success shadow-sm">
+                <div class="card-header">Usuarios</div>
+                <div class="card-body">
+                    <h3 class="card-title">@Model.TotalUsuarios</h3>
+                    <p class="card-text">Usuarios activos</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card text-white bg-warning shadow-sm">
+                <div class="card-header">Proyectos Abiertos</div>
+                <div class="card-body">
+                    <h3 class="card-title">@Model.ProyectosAbiertos</h3>
+                    <p class="card-text">Proyectos sin iniciar</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card text-white bg-info shadow-sm">
+                <div class="card-header">Proyectos en Progreso</div>
+                <div class="card-body">
+                    <h3 class="card-title">@Model.ProyectosEnProgreso</h3>
+                    <p class="card-text">En desarrollo</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Segunda fila resumen proyectos y tareas -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card text-white bg-secondary shadow-sm">
+                <div class="card-header">Proyectos Cerrados</div>
+                <div class="card-body">
+                    <h3 class="card-title">@Model.ProyectosCerrados</h3>
+                    <p class="card-text">Proyectos finalizados</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card text-white bg-danger shadow-sm">
+                <div class="card-header">Tareas Pendientes</div>
+                <div class="card-body">
+                    <h3 class="card-title">@Model.TareasPendientes</h3>
+                    <p class="card-text">Por realizar</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card text-white bg-primary shadow-sm">
+                <div class="card-header">Tareas en Progreso</div>
+                <div class="card-body">
+                    <h3 class="card-title">@Model.TareasEnProgreso</h3>
+                    <p class="card-text">Actualmente activas</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card text-white bg-success shadow-sm">
+                <div class="card-header">Tareas Completadas</div>
+                <div class="card-body">
+                    <h3 class="card-title">@Model.TareasCompletadas</h3>
+                    <p class="card-text">Finalizadas con éxito</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- === Resumen de tareas activas (UH-59) === -->
+    <section class="mb-5">
+        <h4>Tareas Activas y Prioritarias</h4>
+        <ul id="taskList" class="list-group shadow-sm" style="max-width:600px;">
+            <!-- Tareas quemadas -->
+            <li class="list-group-item d-flex justify-content-between align-items-center priority-high task-item" onclick="openTaskDetail('Tarea 1')">
+                <span><strong>[Alta Prioridad]</strong> Revisar presupuesto del proyecto Alpha</span>
+                <span class="badge bg-danger rounded-pill">Urgente</span>
+            </li>
+            <li class="list-group-item d-flex justify-content-between align-items-center task-item" onclick="openTaskDetail('Tarea 2')">
+                <span>Actualizar cronograma proyecto Beta</span>
+                <span class="badge bg-secondary rounded-pill">Normal</span>
+            </li>
+            <li class="list-group-item d-flex justify-content-between align-items-center priority-high task-item" onclick="openTaskDetail('Tarea 3')">
+                <span><strong>[Alta Prioridad]</strong> Coordinar reunión con cliente Delta</span>
+                <span class="badge bg-danger rounded-pill">Urgente</span>
+            </li>
+            <li class="list-group-item d-flex justify-content-between align-items-center task-item" onclick="openTaskDetail('Tarea 4')">
+                <span>Enviar informe mensual</span>
+                <span class="badge bg-secondary rounded-pill">Normal</span>
+            </li>
+        </ul>
+    </section>
+
+    <!-- === Métricas generales del equipo (UH-60) === -->
+    <section class="mb-5">
+        <h4>Métricas del Equipo</h4>
+
+        <div class="d-flex align-items-center gap-3 mb-3">
+            <label for="teamFilter" class="form-label m-0">Filtrar por miembro:</label>
+            <select id="teamFilter" class="form-select" style="max-width: 200px;" onchange="filterMetrics()">
+                <option value="all">Todos</option>
+                <option value="Juan">Juan</option>
+                <option value="María">María</option>
+                <option value="Carlos">Carlos</option>
+            </select>
+        </div>
+
+        <!-- Gráficos simulados -->
+        <div class="row">
+            <div class="col-md-6">
+                <div class="card shadow-sm">
+                    <div class="card-header">Tareas completadas</div>
+                    <div class="card-body">
+                        <canvas id="tasksCompletedChart"></canvas>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card shadow-sm">
+                    <div class="card-header">Actividad semanal</div>
+                    <div class="card-body">
+                        <canvas id="weeklyActivityChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+    <!-- === Diagrama de Gantt por proyecto === -->
+    <section class="mb-5">
+        <h4>Diagrama de Gantt de Proyectos</h4>
+
+        <div class="d-flex align-items-center gap-3 mb-3">
+            <label for="projectFilter" class="form-label m-0">Filtrar por proyecto:</label>
+            <select id="projectFilter" class="form-select" style="max-width: 200px;" onchange="filterGantt()">
+                <option value="all">Todos</option>
+                <option value="Alpha">Alpha</option>
+                <option value="Beta">Beta</option>
+                <option value="Delta">Delta</option>
+            </select>
+        </div>
+
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <canvas id="ganttChart"></canvas>
+            </div>
+        </div>
+    </section>
+
+    <!-- === Análisis de Presupuestos === -->
+    <section class="mb-5">
+        <h4>Análisis de Presupuestos</h4>
+
+        <!-- Tarjetas de resumen -->
+        <div class="row mb-4">
+            <div class="col-md-3">
+                <div class="card text-white bg-success shadow-sm">
+                    <div class="card-header">Aprobados</div>
+                    <div class="card-body">
+                        <h3 class="card-title">$45,000</h3>
+                        <p class="card-text">Total aprobado</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card text-white bg-warning shadow-sm">
+                    <div class="card-header">Pendientes</div>
+                    <div class="card-body">
+                        <h3 class="card-title">$18,500</h3>
+                        <p class="card-text">En revisión</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card text-white bg-danger shadow-sm">
+                    <div class="card-header">Rechazados</div>
+                    <div class="card-body">
+                        <h3 class="card-title">$7,200</h3>
+                        <p class="card-text">Total descartado</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card text-white bg-primary shadow-sm">
+                    <div class="card-header">Total Presupuestos</div>
+                    <div class="card-body">
+                        <h3 class="card-title">$70,700</h3>
+                        <p class="card-text">Acumulado</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Gráficos -->
+        <div class="row">
+            <div class="col-md-3 ">
+                <div class="card shadow-sm">
+                    <div class="card-header">Distribución por Estado</div>
+                    <div class="card-body">
+                        <canvas id="budgetStatusChart"></canvas>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card shadow-sm">
+                    <div class="card-header">Montos por Cliente</div>
+                    <div class="card-body">
+                        <canvas id="budgetClientChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+
+    <!-- === Accesos rápidos a módulos frecuentes (UH-61) === -->
+    <section class="mb-5">
+        <h4>Accesos Rápidos</h4>
+        <div class="row g-3">
+            <div class="col-md-2 col-6">
+                <div class="card bg-light quick-access-card text-center p-3" onclick="goToModule('proyectos')">
+                    <i class="fas fa-tasks fa-2x mb-2"></i>
+                    <div>Proyectos</div>
+                </div>
+            </div>
+            <div class="col-md-2 col-6">
+                <div class="card bg-light quick-access-card text-center p-3" onclick="goToModule('clientes')">
+                    <i class="fas fa-users fa-2x mb-2"></i>
+                    <div>Clientes</div>
+                </div>
+            </div>
+            <div class="col-md-2 col-6">
+                <div class="card bg-light quick-access-card text-center p-3" onclick="goToModule('usuarios')">
+                    <i class="fas fa-user fa-2x mb-2"></i>
+                    <div>Usuarios</div>
+                </div>
+            </div>
+            <div class="col-md-2 col-6">
+                <div class="card bg-light quick-access-card text-center p-3" onclick="goToModule('presupuestos')">
+                    <i class="fas fa-file-invoice-dollar fa-2x mb-2"></i>
+                    <div>Presupuestos</div>
+                </div>
+            </div>
+            <!-- Más accesos si quieres -->
+        </div>
+    </section>
+
+
+    <!-- === Tarjetas resumen y tabla proyectos (Tu código original) === -->
+    <!-- ... (mantengo igual lo que ya tenías) -->
+    <!-- Puedes colocar aquí nuevamente tu tabla, buscador y tarjetas si quieres -->
+
+</main>
+
+<!-- Scripts para tareas y navegación -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    // Abrir detalles de tarea (simulado redirección)
+    function openTaskDetail(taskName) {
+        alert('Redirigiendo a detalles de: ' + taskName);
+    }
+
+    // Navegar a módulo (simulado)
+    function goToModule(module) {
+        alert('Navegando a módulo: ' + module);
+    }
+
+    let tasksCompletedChart = null;
+    let weeklyActivityChart = null;
+    let fetchedMetrics = null;
+
+    async function fetchMetrics() {
+        try {
+            const resp = await fetch('@Url.Action("ObtenerMetricasUsuarios","Task")');
+            if (!resp.ok) throw new Error('Network response was not ok');
+            const json = await resp.json();
+            if (!json || !json.success) {
+                console.error('Error obteniendo métricas');
+                return;
+            }
+            fetchedMetrics = json;
+            populateFilter(fetchedMetrics.usuarios);
+            renderCharts('all');
+        } catch (err) {
+            console.error('Error fetching metrics:', err);
+        }
+    }
+
+    function populateFilter(usuarios) {
+        const sel = document.getElementById('teamFilter');
+        // Mantener opción "all" por defecto
+        sel.innerHTML = '<option value="all">Todos</option>';
+        usuarios.forEach(u => {
+            const opt = document.createElement('option');
+            opt.value = u.usuarioID;
+            opt.text = u.nombre;
+            sel.appendChild(opt);
+        });
+    }
+
+    function renderCharts(selectedUser) {
+        if (!fetchedMetrics) return;
+
+        const labels = fetchedMetrics.labels;
+
+        // Datos para "Tareas completadas" (por usuario)
+        const userLabels = fetchedMetrics.usuarios.map(u => u.nombre);
+        const userCompleted = fetchedMetrics.usuarios.map(u => u.completadas);
+
+        // Datos para "Actividad semanal"
+        let weeklyData;
+        if (selectedUser === 'all') {
+            // Sumar por día entre todos los usuarios
+            weeklyData = labels.map((_, dayIndex) =>
+                fetchedMetrics.usuarios.reduce((acc, u) => acc + (u.weeklyCounts[dayIndex] || 0), 0)
+            );
+        } else {
+            const u = fetchedMetrics.usuarios.find(x => String(x.usuarioID) === String(selectedUser));
+            weeklyData = u ? u.weeklyCounts : labels.map(_ => 0);
+        }
+
+        // Crear/actualizar gráfico de tareas completadas (barras)
+        if (tasksCompletedChart) tasksCompletedChart.destroy();
+        const ctx1 = document.getElementById('tasksCompletedChart').getContext('2d');
+        tasksCompletedChart = new Chart(ctx1, {
+            type: 'bar',
+            data: {
+                labels: userLabels,
+                datasets: [{
+                    label: 'Tareas Completadas',
+                    data: userCompleted,
+                    backgroundColor: 'rgba(40,167,69,0.7)',
+                    borderColor: 'rgba(40,167,69,1)',
+                    borderWidth: 1,
+                    borderRadius: 4
+                }]
+            },
+            options: { responsive: true, scales: { y: { beginAtZero: true } } }
+        });
+
+        // Crear/actualizar gráfico de actividad semanal (línea)
+        if (weeklyActivityChart) weeklyActivityChart.destroy();
+        const ctx2 = document.getElementById('weeklyActivityChart').getContext('2d');
+        weeklyActivityChart = new Chart(ctx2, {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: selectedUser === 'all' ? 'Actividad semanal (total)' : 'Actividad semanal',
+                    data: weeklyData,
+                    fill: false,
+                    borderColor: '#0d6efd',
+                    tension: 0.3,
+                    pointRadius: 4,
+                    pointBackgroundColor: '#0d6efd'
+                }]
+            },
+            options: { responsive: true, scales: { y: { beginAtZero: true } } }
+        });
+    }
+
+    function filterMetrics() {
+        const sel = document.getElementById('teamFilter').value;
+        renderCharts(sel);
+    }
+
+    // Inicializar al cargar la página
+    window.onload = () => {
+        fetchMetrics();
+    };
+</script>

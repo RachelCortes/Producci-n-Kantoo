@@ -1,0 +1,91 @@
+﻿@model Kantoo.Models.UserModel
+
+@{
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Perfil - Kantoo</title>
+
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" />
+    <link rel="stylesheet" href="~/Kantoo.styles.css" />
+
+    <style>
+        body {
+            background-color: #f0f4f8;
+            color: #2d3748;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        main#main-content {
+            padding: 2rem 2.5rem;
+            margin-top: 64px;
+        }
+
+        h1 {
+            font-weight: 700;
+            color: #1d2a3a;
+            margin-bottom: 2rem;
+            text-align: center;
+        }
+
+        .profile-card {
+            max-width: 400px;
+            margin: 0 auto;
+            background-color: white;
+            border-radius: 1rem;
+            box-shadow: 0 8px 25px rgb(0 0 0 / 0.1);
+            padding: 2rem;
+            text-align: center;
+        }
+
+            .profile-card img {
+                width: 120px;
+                height: 120px;
+                object-fit: cover;
+                border-radius: 50%;
+                border: 3px solid #1d2a3a;
+                margin-bottom: 1rem;
+            }
+
+            .profile-card h2 {
+                font-size: 1.5rem;
+                font-weight: 700;
+                margin-bottom: 0.5rem;
+            }
+
+            .profile-card p {
+                font-size: 1rem;
+                margin: 0.25rem 0;
+                color: #4a5568;
+            }
+    </style>
+</head>
+<body>
+    <partial name="_SideBarPartial" />
+
+    <partial name="_HeaderPartial" />
+
+    <main id="main-content" role="main">
+        <h1>Mi Perfil</h1>
+
+        <div class="profile-card">
+            <img src="https://static.vecteezy.com/system/resources/previews/046/010/545/non_2x/user-icon-simple-design-free-vector.jpg" alt="Foto de usuario" />
+            <h2>@Model.NombreUsuario</h2>
+            <p><strong>Email:</strong> <span>@Model.Correo</span></p>
+            <p><strong>Rol:</strong> <span>@Model.NombreRol</span></p>
+        </div>
+    </main>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

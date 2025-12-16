@@ -1,0 +1,460 @@
+﻿@model Kantoo.Models.UserModel
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Usuarios - Kantoo</title>
+
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/Kantoo.styles.css" asp-append-version="true" />
+
+    <style>
+        body {
+            background-color: #f0f4f8;
+            color: #2d3748;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        main#main-content {
+            padding: 2rem 2.5rem;
+            margin-top: 64px;
+        }
+
+        h1 {
+            font-weight: 700;
+            color: #1d2a3a;
+            margin-bottom: 2rem;
+            text-align: center;
+        }
+
+        table {
+            background: white;
+            border-radius: 0.5rem;
+            box-shadow: 0 3px 10px rgb(0 0 0 / 0.1);
+            overflow: hidden;
+            width: 100%;
+        }
+
+        thead {
+            background-color: #1d2a3a;
+            color: white;
+        }
+
+        tbody tr:hover {
+            background-color: #e9f2ff;
+        }
+
+        thead th, tbody td {
+            padding: 0.75rem 1rem;
+            vertical-align: middle;
+        }
+
+        .btn-info, .btn-primary {
+            border-radius: 0.4rem;
+            font-weight: 600;
+            transition: background-color 0.3s ease;
+        }
+
+            .btn-info:hover {
+                background-color: #2e4052;
+                color: white;
+            }
+
+            .btn-primary:hover {
+                background-color: #0056b3;
+                border-color: #0056b3;
+            }
+
+        .modal-content {
+            border-radius: 0.8rem;
+            box-shadow: 0 8px 30px rgb(29 42 58 / 0.15);
+            background-color: #1d2a3a;
+            color: #cbd5e0;
+        }
+
+        .modal-header {
+            border-bottom: none;
+            font-weight: 700;
+            font-size: 1.3rem;
+        }
+
+        .modal-footer {
+            border-top: none;
+        }
+
+        .form-control {
+            border-radius: 0.4rem;
+            border: 1.5px solid #394a5a;
+            background-color: #273847;
+            color: #cbd5e0;
+        }
+
+            .form-control:focus {
+                border-color: #007bff;
+                background-color: #1d2a3a;
+                color: #cbd5e0;
+                box-shadow: 0 0 8px rgb(0 123 255 / 0.6);
+            }
+
+        label {
+            font-weight: 600;
+        }
+
+        .alert-danger {
+            background-color: #b02a37;
+            color: #f8d7da;
+            font-size: 0.85rem;
+            padding: 0.3rem 0.75rem;
+            border-radius: 0.3rem;
+            margin-top: 0.25rem;
+        }
+    </style>
+</head>
+<body>
+    <partial name="_SideBarPartial" />
+
+    <partial name="_HeaderPartial" />
+
+    <main id="main-content" role="main">
+        <h1>Gestión de Usuarios</h1>
+        <div class="row">
+            <div class="col-3 mb-4">
+                <div class="form-floating">
+                    <select class="form-select" id="floatingSelectRoles" onchange="ActualizarListaUsuariosRoles()">
+                        <option value="-1" selected>Todos</option>
+                        @foreach (var rol in Model.listaRoles)
+                        {
+                            <option value="@rol.RolID">@rol.NombreRol</option>
+                        }
+                    </select>
+                    <label for="floatingSelect">Filtro por Roles</label>
+                </div>
+            </div>
+            <div class="col-3 mb-4">
+                <div class="form-floating">
+                    <select class="form-select" id="floatingSelectEstado" onchange="ActualizarListaUsuariosEstado()">
+                        <option value="-1" selected>Todos</option>
+                        <option value="1">Activos</option>
+                        <option value="0">Inactivos</option>
+                    </select>
+                    <label for="floatingSelectEstado">Filtro por estado</label>
+                </div>
+            </div>
+            <div class="col-3 mb-4">
+                <div class="form-floating mb-3">
+                    <input type="text" class="form-control" id="txtBusquedaNombreCorreo" onchange="BuscarNombreCorreo()" style="background-color:white;color:black" placeholder="Busqueda por nombre o correo">
+                    <label for="txtBusquedaNombreCorreo">Busqueda por nombre o correo</label>
+                </div>
+            </div>
+            <div class="col-3">
+                <button class="btn btn-primary" onclick="openUserModal()">Nuevo Usuario</button>
+            </div>
+        </div>
+
+        <table class="table table-striped table-hover" id="userTable" aria-label="Listado de usuarios">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Nombre</th>
+                    <th>Email</th>
+                    <th>Rol</th>
+                    <th>Estado</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+            </tbody>
+        </table>
+    </main>
+
+    <!-- Modal Crear/Editar Usuario -->
+    <div class="modal fade" id="userModal" tabindex="-1" aria-labelledby="userModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <form id="userForm" class="modal-content" method="post">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="userModalLabel">Nuevo Usuario</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="UsuarioID" name="UsuarioID" />
+                    <input type="hidden" id="ContrasenaHash" name="ContrasenaHash" />
+
+
+                    <div class="mb-3">
+                        <label for="NombreUsuario" class="form-label">Nombre</label>
+                        <input type="text" class="form-control" id="NombreUsuario" name="NombreUsuario" required />
+                    </div>
+                    <div class="mb-3">
+                        <label for="Correo" class="form-label">Email</label>
+                        <input type="email" class="form-control" id="Correo" name="Correo" required />
+                    </div>
+                    <div class="mb-3">
+                        <label for="RolID" class="form-label">Rol</label>
+                        <select id="RolID" name="RolID" class="form-control" required>
+                            <option value="" selected disabled>-- Seleccione --</option>
+                            @foreach (var rol in Model.listaRoles)
+                            {
+                                <option value="@rol.RolID">@rol.NombreRol</option>
+                            }
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Guardar</button>
+                </div>
+            </form>
+
+        </div>
+    </div>
+    <div class="modal fade" id="historialModal" tabindex="-1" aria-labelledby="historialModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <form id="userForm" class="modal-content" method="post">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="historialModalLabel">Historial Usuario</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <table class="table table-striped table-hover" id="historialTable" aria-label="Listado de cambios">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Cambio</th>
+                                <th>Fecha</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+                </div>
+            </form>
+
+        </div>
+    </div>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        const userModal = new bootstrap.Modal(document.getElementById('userModal'));
+        const historialModal = new bootstrap.Modal(document.getElementById('historialModal'));
+        const allUsers = @Html.Raw(Json.Serialize(Model.listaUsuarios));
+        let users = allUsers;
+
+        function openUserModal() {
+            clearUserForm();
+            document.getElementById("userModalLabel").textContent = "Nuevo Usuario";
+            userModal.show();
+        }
+
+        function clearUserForm() {
+            document.getElementById("userForm").reset();
+            document.getElementById("userId").value = "";
+            hideError("userNameError");
+            hideError("userEmailError");
+            hideError("userRoleError");
+        }
+
+        function showError(id, msg) {
+            const el = document.getElementById(id);
+            el.textContent = msg;
+            el.classList.remove("d-none");
+        }
+
+        function hideError(id) {
+            document.getElementById(id).classList.add("d-none");
+        }
+
+                function editUser(id) {
+            const u = users.find(us => us.usuarioID === id);
+            if (!u) return;
+            clearUserForm();
+            document.getElementById("UsuarioID").value = u.usuarioID;
+            document.getElementById("NombreUsuario").value = u.nombreUsuario;
+            document.getElementById("Correo").value = u.correo;
+            document.getElementById("RolID").value = u.rolID;
+            document.getElementById("userModalLabel").textContent = "Editar Usuario";
+            userModal.show();
+        }
+
+        function clearUserForm() {
+            document.getElementById("userForm").reset();
+            document.getElementById("UsuarioID").value = "";
+        }
+
+
+        function loadUserTable(userList) {
+            const tbody = document.querySelector("#userTable tbody");
+            tbody.innerHTML = "";
+
+            if (!userList || userList.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" class="text-center">No hay usuarios disponibles.</td></tr>';
+                return;
+            }
+
+            userList.forEach(u => {
+                const estadoTexto = u.estado ? 'Activo' : 'Inactivo';
+                const estadoColor = u.estado ? 'btn-danger' : 'btn-success';
+                const accionTexto = u.estado ? 'Desactivar' : 'Activar';
+                const accionValor = u.estado ? 2 : 1;
+
+                const tr = document.createElement("tr");
+                tr.innerHTML = `
+                    <td>${u.usuarioID}</td>
+                    <td>${u.nombreUsuario}</td>
+                    <td>${u.correo}</td>
+                    <td>${u.nombreRol}</td>
+                    <td><span class="badge ${u.estado ? 'bg-success' : 'bg-secondary'}">${u.nombreEstado}</span></td>
+                    <td>
+                        <button class="btn btn-info btn-sm me-1" onclick="editUser(${u.usuarioID})">Editar</button>
+                        <button class="${estadoColor} btn-sm me-1" onclick="ActualizarEstadoUser(${u.usuarioID}, ${accionValor})">${accionTexto}</button>
+                        <button class="btn btn-primary btn-sm me-1" onclick="VerHistorial(${u.usuarioID})">Historial</button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function applyFilters() {
+            const rolID = parseInt(document.getElementById("floatingSelectRoles").value);
+            const estadoID = document.getElementById("floatingSelectEstado").value;
+            const busqueda = document.getElementById("txtBusquedaNombreCorreo").value.trim().toLowerCase();
+
+            let filteredUsers = allUsers;
+
+            if (!isNaN(rolID) && rolID !== -1) {
+                filteredUsers = filteredUsers.filter(u => u.rolID === rolID);
+            }
+
+            if (estadoID !== "-1") {
+                const selectedEstado = estadoID === "1";
+                filteredUsers = filteredUsers.filter(u => u.estado === selectedEstado);
+            }
+
+            if (busqueda.length > 0) {
+                filteredUsers = filteredUsers.filter(u =>
+                    u.nombreUsuario.toLowerCase().includes(busqueda) ||
+                    u.correo.toLowerCase().includes(busqueda)
+                );
+            }
+
+            loadUserTable(filteredUsers);
+        }
+
+        function generarContrasenia(length = 10) {
+            const caracteres = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!#$%^&*()";
+            let contrasenia = "";
+            for (let i = 0; i < length; i++) {
+                contrasenia += caracteres.charAt(Math.floor(Math.random() * caracteres.length));
+            }
+            return contrasenia;
+        }
+
+
+        function ActualizarEstadoUser(UsuarioID, accion) {
+            let modelo = { UsuarioID: UsuarioID, accion: accion };
+            $.ajax({
+                dataType: "json",
+                type: "POST",
+                url: '@Url.Action("ActivarDesactivarUsuario", "User")',
+                data: JSON.stringify(modelo),
+                contentType: "application/json; charset=utf-8",
+                success: function (data) {
+                    if (data.resultado == -1) {
+                        alert(data.mensaje);
+                        return;
+                    }
+                    alert("Usuario " + (accion === 1 ? "activado" : "desactivado"));
+                    location.reload();
+                },
+                error: function () {
+                    alert("Ocurrió un error al actualizar el usuario");
+                }
+            });
+        }
+
+        $(document).ready(function() {
+            // Inicializar tabla
+            loadUserTable(allUsers);
+
+            // Filtrado
+            $("#floatingSelectRoles").on("change", applyFilters);
+            $("#floatingSelectEstado").on("change", applyFilters);
+            $("#txtBusquedaNombreCorreo").on("input", applyFilters);
+
+            // Crear/Editar usuario
+            $("#userForm").on("submit", function (e) {
+                e.preventDefault();
+
+                // Si es un usuario nuevo, generar contraseña       
+                if (!$("#UsuarioID").val()) {
+                const nuevaContrasenia = generarContrasenia();
+                $("#ContrasenaHash").val(nuevaContrasenia);
+                }
+
+                const usuarioID = $("#UsuarioID").val();
+                const url = usuarioID
+                    ? '@Url.Action("Actualizar", "User")'
+                    : '@Url.Action("Crear", "User")';
+
+                $.ajax({
+                    type: "POST",
+                    url: url,
+                    data: $(this).serialize(),
+                    success: function () {
+                        userModal.hide();
+                        alert("Usuario guardado correctamente");
+                        location.reload();
+                    },
+                    error: function () {
+                        alert("Error al guardar el usuario");
+                    }
+                });
+            });
+        });
+
+        function VerHistorial(UsuarioID)
+        {
+            let modelo = {
+                UsuarioID: Number(UsuarioID)
+            }
+             $.ajax({
+                dataType: "json",
+                type: "POST",
+                url: '@Url.Action("HistorialPorUsuario", "User")',
+                data: JSON.stringify(modelo),
+                contentType: "application/json; charset=utf-8",
+                success: function (data) {
+                    const tbody = document.querySelector("#historialTable tbody");
+
+                    for(let i = 0; i< data.listaHistorial.length; i++)
+                    {
+                        let u = data.listaHistorial[i];
+                        const tr = document.createElement("tr");
+                        tr.innerHTML = `
+                            <td>${u.historialID}</td>
+                            <td>${u.accion}</td>
+                            <td>${u.fechaAccionFormateada}</td>`;
+                        tbody.appendChild(tr);
+                    }
+
+                    historialModal.show();
+                },
+                error: function () {
+                    alert("Error al mostrar el historial del usuario");
+                }
+            });
+        }
+    </script>
+</body>
+</html>

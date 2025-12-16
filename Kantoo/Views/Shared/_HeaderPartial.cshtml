@@ -1,0 +1,23 @@
+﻿<header id="header" class="d-flex align-items-center justify-content-end">
+    <button id="btn-toggle-sidebar" class="btn btn-outline-secondary me-auto ms-2">&#9776;</button>
+  @*
+    <span class="me-2">
+        Bienvenido(a), @Model.NombreUsuario
+    </span>
+   *@
+
+    <div class="dropdown">
+        <a href="#" class="d-flex align-items-center" id="userDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+            
+            <img src="https://static.vecteezy.com/system/resources/previews/046/010/545/non_2x/user-icon-simple-design-free-vector.jpg"
+                 alt="Foto Usuario"
+                 class="user-photo">
+        </a>
+        <ul class="dropdown-menu dropdown-menu-end shadow" aria-labelledby="userDropdown">
+            <li><a class="dropdown-item" href="@Url.Action("Profile", "Account")">Ver Perfil</a></li>
+            <li><a class="dropdown-item" href="@Url.Action("Configuracion", "User")">Configuración</a></li>
+            <li><hr class="dropdown-divider"></li>
+            <li><a class="dropdown-item text-danger" href="@Url.Action("Logout", "Account")">Cerrar Sesión</a></li>
+        </ul>
+    </div>
+</header>

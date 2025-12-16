@@ -1,0 +1,175 @@
+﻿@model Kantoo.Models.NotificationModel
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Gestión de Notificaciones - Kantoo</title>
+
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+
+    <style>
+        body {
+            background-color: #f0f4f8;
+            color: #2d3748;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        main#main-content {
+            padding: 2rem 2.5rem;
+            margin-top: 64px;
+        }
+
+        h1 {
+            font-weight: 700;
+            color: #1d2a3a;
+            margin-bottom: 2rem;
+            text-align: center;
+        }
+
+        table {
+            background: white;
+            border-radius: 0.5rem;
+            box-shadow: 0 3px 10px rgb(0 0 0 / 0.1);
+            overflow: hidden;
+            width: 100%;
+        }
+
+        thead {
+            background-color: #1d2a3a;
+            color: white;
+        }
+
+            thead th, tbody td {
+                padding: 0.75rem 1rem;
+                vertical-align: middle;
+            }
+
+        tbody tr:hover {
+            background-color: #e9f2ff;
+        }
+
+        .modal-content {
+            border-radius: 0.8rem;
+            background-color: #1d2a3a;
+            color: #cbd5e0;
+        }
+
+        .form-control {
+            border-radius: 0.4rem;
+            background-color: #273847;
+            color: #cbd5e0;
+        }
+
+        label {
+            font-weight: 600;
+        }
+
+        .alert-danger {
+            background-color: #b02a37;
+            color: #f8d7da;
+            font-size: 0.85rem;
+            padding: 0.3rem 0.75rem;
+            border-radius: 0.3rem;
+            margin-top: 0.25rem;
+        }
+    </style>
+</head>
+<body>
+    <partial name="_SideBarPartial" />
+
+    <partial name="_HeaderPartial" />
+
+    <main id="main-content" role="main">
+        <h1>Gestión de Notificaciones</h1>
+
+        <table class="table table-striped table-hover" id="taskTable" aria-label="Listado de notificaciones">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Usuario</th>
+                    <th>Mensaje</th>
+                    <th>Leida</th>
+                    <th>Fecha Creación</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </main>
+
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        const allNotifications =  @Html.Raw(Json.Serialize(Model.listaNotificaciones));
+        let notifications = allNotifications;
+
+        function loadTaskTable() {
+            const tbody = document.querySelector("#taskTable tbody");
+            tbody.innerHTML = "";
+            notifications.forEach(t => {
+                const tr = document.createElement("tr");
+                let leido = t.leida ? "" : `<button class="btn btn-info btn-sm me-1" onclick="editNotification(${t.notificacionID})">Leido</button>`;
+                let leidoTabla = t.leida ? `Leída` : `Sin leer`;
+                tr.innerHTML = `
+                    <td>${t.notificacionID}</td>
+                    <td>${t.nombreUsuario}</td>
+                    <td>${t.mensaje}</td>
+                    <td>${leidoTabla}</td>
+                    <td>${t.fechaCreacionFormateada}</td>
+                    <td>
+                        ${leido}
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function showError(id, msg) {
+            const el = document.getElementById(id);
+            el.textContent = msg;
+            el.classList.remove("d-none");
+        }
+        function hideError(id) {
+            const el = document.getElementById(id);
+            el.classList.add("d-none");
+        }
+
+        function editNotification(id) {
+            let notificacionLeida = {
+                NotificacionID:id,
+            }
+            $.ajax({
+                dataType: "json",
+                type: "POST",
+                url: '@Url.Action("Actualizar", "Notification")',
+                data: JSON.stringify(notificacionLeida),
+                contentType: "application/json; charset=utf-8",
+                success: function (data) {
+                    if(data.leida)
+                    {
+                        alert("Notificación leída.");
+                    }
+                    else
+                    {
+                        alert("Notificación no leída.");
+                    }
+                    location.reload();
+                },
+                error: function () {
+                    alert("Error al actualizar la notificación");
+                }
+            });
+
+        }
+
+        loadTaskTable();
+    </script>
+</body>
+</html>

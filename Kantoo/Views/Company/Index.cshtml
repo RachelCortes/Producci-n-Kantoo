@@ -1,0 +1,437 @@
+﻿@model List<Kantoo.Models.CompanyModel>
+@{
+    ViewBag.Title = "Gestión de Clientes";
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Gestión de Empresas - Kantoo</title>
+
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/Kantoo.styles.css" asp-append-version="true" />
+
+    <style>
+        /* Ajustes para que encaje con tu esquema de colores */
+        body {
+            background-color: #f0f4f8;
+            color: #2d3748;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        main#main-content {
+            padding: 2rem 2.5rem;
+            margin-top: 64px; /* igual que header */
+        }
+
+        h1 {
+            font-weight: 700;
+            color: #1d2a3a;
+            margin-bottom: 2rem;
+            text-align: center;
+        }
+
+        .btn-primary {
+            background-color: #007bff;
+            border-color: #007bff;
+            font-weight: 600;
+            border-radius: 0.4rem;
+            transition: background-color 0.3s ease;
+        }
+
+            .btn-primary:hover {
+                background-color: #0056b3;
+                border-color: #0056b3;
+            }
+
+        table {
+            background: white;
+            border-radius: 0.5rem;
+            box-shadow: 0 3px 10px rgb(0 0 0 / 0.1);
+            overflow: hidden;
+            width: 100%;
+        }
+
+        thead {
+            background-color: #1d2a3a;
+            color: white;
+        }
+
+        tbody tr:hover {
+            background-color: #e9f2ff;
+        }
+
+        thead th, tbody td {
+            padding: 0.75rem 1rem;
+            vertical-align: middle;
+        }
+
+        .btn-info, .btn-danger {
+            border-radius: 0.4rem;
+            font-weight: 600;
+            transition: background-color 0.3s ease;
+        }
+
+            .btn-info:hover {
+                background-color: #2e4052;
+                color: white;
+            }
+
+            .btn-danger:hover {
+                background-color: #b02a37;
+                color: white;
+            }
+
+        /* Modal customizado acorde con sidebar */
+        .modal-content {
+            border-radius: 0.8rem;
+            box-shadow: 0 8px 30px rgb(29 42 58 / 0.15);
+            background-color: #1d2a3a;
+            color: #cbd5e0;
+        }
+
+        .modal-header {
+            border-bottom: none;
+            font-weight: 700;
+            font-size: 1.3rem;
+        }
+
+        .modal-footer {
+            border-top: none;
+        }
+
+        .form-control {
+            border-radius: 0.4rem;
+            border: 1.5px solid #394a5a;
+            background-color: #273847;
+            color: #cbd5e0;
+        }
+
+            .form-control:focus {
+                border-color: #007bff;
+                background-color: #1d2a3a;
+                color: #cbd5e0;
+                box-shadow: 0 0 8px rgb(0 123 255 / 0.6);
+            }
+
+        label {
+            font-weight: 600;
+        }
+
+        .alert-danger {
+            background-color: #b02a37;
+            color: #f8d7da;
+            font-size: 0.85rem;
+            padding: 0.3rem 0.75rem;
+            border-radius: 0.3rem;
+            margin-top: 0.25rem;
+        }
+
+        /* Botones del modal */
+        .modal-footer .btn-primary {
+            background-color: #007bff;
+            border-color: #007bff;
+        }
+
+            .modal-footer .btn-primary:hover {
+                background-color: #0056b3;
+                border-color: #0056b3;
+            }
+
+        .modal-footer .btn-secondary {
+            background-color: #394a5a;
+            border-color: #394a5a;
+            color: #cbd5e0;
+        }
+
+            .modal-footer .btn-secondary:hover {
+                background-color: #273847;
+                border-color: #273847;
+            }
+
+        /* Lista usuarios asignados */
+        #assignedUsersList .list-group-item {
+            background-color: #273847;
+            color: #cbd5e0;
+            border: none;
+            margin-bottom: 0.3rem;
+            border-radius: 0.4rem;
+        }
+
+            #assignedUsersList .list-group-item button {
+                font-size: 0.8rem;
+                padding: 0.15rem 0.5rem;
+            }
+    </style>
+
+</head>
+<body>
+    <partial name="_SideBarPartial" />
+    <partial name="_HeaderPartial" />
+
+    <main id="main-content" role="main">
+        <h1>Gestión de Empresas</h1>
+
+        @if (TempData["Mensaje"] != null)
+        {
+            <div class="alert alert-success text-center">@TempData["Mensaje"]</div>
+        }
+        @if (TempData["Error"] != null)
+        {
+            <div class="alert alert-danger text-center">@TempData["Error"]</div>
+        }
+
+        <div class="d-flex justify-content-center mb-4">
+            <button class="btn btn-primary" onclick="openCreateModal()">Nueva Empresa</button>
+        </div>
+
+        <table class="table table-striped table-hover" id="companyTable">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Nombre</th>
+                    <th>Contacto</th>
+                    <th>Usuario Asignado</th>
+                    <th>Fecha Creación</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var empresa in Model)
+                {
+                    <tr>
+                        <td>@empresa.EmpresaID</td>
+                        <td>@empresa.NombreEmpresa</td>
+                        <td>@(empresa.Contacto ?? "—")</td>
+                        <td>
+                            @{
+                                var listaUsuarios = ViewBag.ListaUsuarios as List<Kantoo.Models.UsuarioModel>;
+                                var usuario = listaUsuarios?.FirstOrDefault(u => u.UsuarioID == empresa.UsuarioID);
+                                @(usuario?.NombreUsuario ?? "Sin asignar")
+                            }
+                        </td>
+                        <td>@(empresa.FechaCreacion.HasValue? empresa.FechaCreacion.Value.ToString("dd/MM/yyyy HH:mm") : "N/A")</td>
+                        <td>
+                            <button class="btn btn-info btn-sm me-1" onclick="openEditModal(@empresa.EmpresaID)">Editar</button>
+                            <button class="btn btn-danger btn-sm" onclick="eliminarEmpresa(@empresa.EmpresaID)">Eliminar</button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </main>
+
+    <!-- Modal Crear -->
+    <div class="modal fade" id="createCompanyModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Nueva Empresa</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Nombre</label>
+                        <input type="text" id="Cnombre" class="form-control" required />
+                        <div id="CnameError" class="alert alert-danger d-none"></div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Contacto</label>
+                        <input type="text" id="Ccontacto" class="form-control" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Usuario Asignado</label>
+                        <select id="Cusuario" class="form-select">
+                            <option value="">-- Sin asignar --</option>
+                            @foreach (var u in ViewBag.ListaUsuarios as List<Kantoo.Models.UsuarioModel>)
+                            {
+                                <option value="@u.UsuarioID">@u.NombreUsuario</option>
+                            }
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-primary" onclick="guardarEmpresa()">Guardar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Editar -->
+    <div class="modal fade" id="editCompanyModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Editar Empresa</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="Eid" />
+                    <div class="mb-3">
+                        <label class="form-label">Nombre</label>
+                        <input type="text" id="Enombre" class="form-control" required />
+                        <div id="EnameError" class="alert alert-danger d-none"></div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Contacto</label>
+                        <input type="text" id="Econtacto" class="form-control" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Usuario Asignado</label>
+                        <select id="Eusuario" class="form-select">
+                            <option value="">-- Sin asignar --</option>
+                            @foreach (var u in ViewBag.ListaUsuarios as List<Kantoo.Models.UsuarioModel>)
+                            {
+                                <option value="@u.UsuarioID">@u.NombreUsuario</option>
+                            }
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-primary" onclick="actualizarEmpresa()">Guardar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        function openCreateModal() {
+            document.getElementById('Cnombre').value = '';
+            document.getElementById('Ccontacto').value = '';
+            document.getElementById('Cusuario').value = '';
+            document.getElementById('CnameError').classList.add('d-none');
+            const modal = new bootstrap.Modal(document.getElementById('createCompanyModal'));
+            modal.show();
+        }
+
+        function guardarEmpresa() {
+            const nombre = document.getElementById('Cnombre').value.trim();
+            const contacto = document.getElementById('Ccontacto').value.trim();
+            const usuarioId = document.getElementById('Cusuario').value || null;
+
+            if (!nombre) {
+                document.getElementById('CnameError').textContent = "El nombre es obligatorio.";
+                document.getElementById('CnameError').classList.remove('d-none');
+                return;
+            }
+
+            fetch('@Url.Action("CrearEmpresa", "Company")', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    NombreEmpresa: nombre,
+                    Contacto: contacto || null,
+                    UsuarioID: usuarioId ? parseInt(usuarioId) : null
+                })
+            })
+            .then(r => r.json())
+            .then(data => {
+                if (data.success) {
+                    alert(data.message);
+                    location.reload();
+                } else {
+                    alert(data.message);
+                }
+            })
+            .catch(err => {
+                console.error(err);
+                alert("Error al crear la empresa.");
+            });
+        }
+
+        function openEditModal(id) {
+            fetch('@Url.Action("ObtenerEmpresaJson", "Company")/' + id)
+                .then(r => r.json())
+                .then(empresa => {
+                    // Verificar si el objeto es válido
+                    if (!empresa || !empresa.empresaID) {
+                        alert("No se pudo cargar la empresa.");
+                        return;
+                    }
+
+                    document.getElementById('Eid').value = empresa.empresaID;
+                    document.getElementById('Enombre').value = empresa.nombreEmpresa || '';
+                    document.getElementById('Econtacto').value = empresa.contacto || '';
+                    document.getElementById('Eusuario').value = empresa.usuarioID || '';
+
+                    document.getElementById('EnameError').classList.add('d-none');
+
+                    const modal = new bootstrap.Modal(document.getElementById('editCompanyModal'));
+                    modal.show();
+                })
+                .catch(err => {
+                    console.error("Error al cargar la empresa:", err);
+                    alert("Error al cargar los datos de la empresa.");
+                });
+        }
+
+        function actualizarEmpresa() {
+            const id = document.getElementById('Eid').value;
+            const nombre = document.getElementById('Enombre').value.trim();
+            const contacto = document.getElementById('Econtacto').value.trim();
+            const usuarioId = document.getElementById('Eusuario').value || null;
+
+            if (!nombre) {
+                document.getElementById('EnameError').textContent = "El nombre es obligatorio.";
+                document.getElementById('EnameError').classList.remove('d-none');
+                return;
+            }
+
+            fetch('@Url.Action("ActualizarEmpresa", "Company")', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    EmpresaID: parseInt(id),
+                    NombreEmpresa: nombre,
+                    Contacto: contacto || null,
+                    UsuarioID: usuarioId ? parseInt(usuarioId) : null
+                })
+            })
+            .then(r => r.json())
+            .then(data => {
+                if (data.success) {
+                    alert(data.message);
+                    location.reload();
+                } else {
+                    alert(data.message);
+                }
+            })
+            .catch(err => {
+                console.error(err);
+                alert("Error al actualizar la empresa.");
+            });
+        }
+
+        function eliminarEmpresa(id) {
+            if (!confirm('¿Está seguro de eliminar esta empresa?')) return;
+
+            fetch('@Url.Action("EliminarEmpresa", "Company")?id=' + id, {
+                method: 'POST'
+            })
+            .then(r => r.json())
+            .then(data => {
+                alert(data.message);
+                if (data.success) {
+                    location.reload();
+                }
+            })
+            .catch(err => {
+                console.error(err);
+                alert("Error al eliminar la empresa.");
+            });
+        }
+    </script>
+</body>
+</html>
+

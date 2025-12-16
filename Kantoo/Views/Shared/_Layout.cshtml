@@ -1,0 +1,296 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Kantoo</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/Kantoo.styles.css" asp-append-version="true" />
+</head>
+
+<body>
+    <!-- Sidebar -->
+    <partial name="_SideBarPartial" />
+
+    <!-- Header -->
+    <partial name="_HeaderPartial" />
+
+    <!-- Main -->
+    <main id="main-content">
+        @RenderBody()
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-top footer text-muted">
+        <div class="container">
+            &copy; 2025 - Kantoo - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+        </div>
+
+    <!-- Custom modal to replace native alert/confirm/prompt -->
+    <div class="modal fade" id="appAlertModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content bg-dark text-white rounded-3 shadow">
+                <div class="modal-header border-0">
+                    <h5 class="modal-title" id="appAlertModalTitle"></h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="appAlertModalBody"></div>
+                    <div id="appAlertModalPrompt" class="mt-3" style="display:none;">
+                        <input id="appAlertModalInput" class="form-control" />
+                    </div>
+                </div>
+                <div class="modal-footer border-0">
+                    <button type="button" class="btn btn-secondary" id="appAlertCancelBtn" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-primary" id="appAlertOkBtn">Aceptar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    </footer>
+
+    <!-- Scripts -->
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+
+    <!-- Toasts for TempData messages (Success, Error, Warning, Mensaje) -->
+    <div class="toast-container position-fixed top-0 end-0 p-3" style="z-index:1100;">
+        @if (TempData["Success"] != null)
+        {
+            <div class="toast align-items-center text-bg-success border-0 mb-2" role="alert" aria-live="assertive" aria-atomic="true">
+                <div class="d-flex">
+                    <div class="toast-body">@TempData["Success"]</div>
+                    <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+                </div>
+            </div>
+        }
+
+        @if (TempData["Error"] != null)
+        {
+            <div class="toast align-items-center text-bg-danger border-0 mb-2" role="alert" aria-live="assertive" aria-atomic="true">
+                <div class="d-flex">
+                    <div class="toast-body">@TempData["Error"]</div>
+                    <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+                </div>
+            </div>
+        }
+
+        @if (TempData["Warning"] != null)
+        {
+            <div class="toast align-items-center text-bg-warning border-0 mb-2" role="alert" aria-live="polite" aria-atomic="true">
+                <div class="d-flex">
+                    <div class="toast-body">@TempData["Warning"]</div>
+                    <button type="button" class="btn-close me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+                </div>
+            </div>
+        }
+
+        @if (TempData["Mensaje"] != null)
+        {
+            <div class="toast align-items-center text-bg-primary border-0 mb-2" role="status" aria-live="polite" aria-atomic="true">
+                <div class="d-flex">
+                    <div class="toast-body">@TempData["Mensaje"]</div>
+                    <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+                </div>
+            </div>
+        }
+    </div>
+
+    <script>
+        // Sidebar toggle
+        document.getElementById('btn-toggle-sidebar').addEventListener('click', function () {
+            document.getElementById('sidebar').classList.toggle('collapsed');
+            document.getElementById('main-content').classList.toggle('expanded');
+            document.getElementById('header').classList.toggle('expanded');
+            document.querySelector('footer.footer').classList.toggle('expanded');
+        });
+
+        // Show any toasts present in the DOM (rendered from TempData)
+        document.addEventListener('DOMContentLoaded', function () {
+            var toastElList = document.querySelectorAll('.toast');
+            toastElList.forEach(function (toastEl) {
+                try {
+                    var toast = new bootstrap.Toast(toastEl, { delay: 5000 });
+                    toast.show();
+                } catch (e) {
+                    console && console.error && console.error('Error mostrando toast:', e);
+                }
+            });
+        });
+
+        // Override native alert/confirm/prompt to use the template-styled modal
+        // Implementation is resilient: it queues messages until Bootstrap is available
+        (function () {
+            window._nativeAlert = window.alert;
+            window._nativeConfirm = window.confirm;
+            window._nativePrompt = window.prompt;
+
+            var queue = [];
+            var modalInstance = null;
+
+            function initModalIfReady() {
+                var modalEl = document.getElementById('appAlertModal');
+                if (!modalEl) return false;
+                if (modalInstance) return true;
+                if (typeof bootstrap === 'undefined' || !bootstrap.Modal) return false;
+
+                try {
+                    modalInstance = new bootstrap.Modal(modalEl, { backdrop: 'static' });
+                } catch (e) {
+                    console && console.error && console.error('Error inicializando modal:', e);
+                    modalInstance = null;
+                    return false;
+                }
+
+                // Process any queued items
+                while (queue.length > 0) {
+                    var item = queue.shift();
+                    showAlertModal(item.message, item.title);
+                }
+
+                return true;
+            }
+
+            function showAlertModal(message, title) {
+                try {
+                    var titleEl = document.getElementById('appAlertModalTitle');
+                    var bodyEl = document.getElementById('appAlertModalBody');
+                    var okBtn = document.getElementById('appAlertOkBtn');
+                    var cancelBtn = document.getElementById('appAlertCancelBtn');
+                    var promptWrapper = document.getElementById('appAlertModalPrompt');
+                    var promptInput = document.getElementById('appAlertModalInput');
+
+                    if (!titleEl || !bodyEl || !okBtn) return;
+
+                    titleEl.textContent = title || (location.host + ' dice');
+                    bodyEl.textContent = message || '';
+                    promptWrapper && (promptWrapper.style.display = 'none');
+                    cancelBtn && (cancelBtn.style.display = 'none');
+                    okBtn.textContent = 'Aceptar';
+                    okBtn.onclick = function () { modalInstance && modalInstance.hide(); };
+                    modalInstance && modalInstance.show();
+                } catch (e) {
+                    console && console.error && console.error('showAlertModal error', e);
+                }
+            }
+
+            // Poll for Bootstrap availability for a short period
+            var tries = 0;
+            var poll = setInterval(function () {
+                tries++;
+                if (initModalIfReady() || tries > 50) {
+                    clearInterval(poll);
+                }
+            }, 100);
+
+            // Override global functions to queue/show using the modal when possible
+            window.alert = function (message, title) {
+                if (initModalIfReady()) {
+                    showAlertModal(message, title);
+                } else {
+                    // queue and attempt later; if not ready after timeout, fallback to native
+                    queue.push({ message: message, title: title });
+                    setTimeout(function () {
+                        if (!modalInstance) {
+                            try { window._nativeAlert(message, title); } catch (e) { }
+                        }
+                    }, 1500);
+                }
+            };
+
+            // confirm and prompt keep asynchronous Promise-based behavior
+            window.confirm = function (message, title) {
+                return new Promise(function (resolve) {
+                    function showConfirm() {
+                        try {
+                            var titleEl = document.getElementById('appAlertModalTitle');
+                            var bodyEl = document.getElementById('appAlertModalBody');
+                            var okBtn = document.getElementById('appAlertOkBtn');
+                            var cancelBtn = document.getElementById('appAlertCancelBtn');
+                            var promptWrapper = document.getElementById('appAlertModalPrompt');
+
+                            titleEl.textContent = title || (location.host + ' dice');
+                            bodyEl.textContent = message || '';
+                            promptWrapper && (promptWrapper.style.display = 'none');
+                            cancelBtn && (cancelBtn.style.display = '');
+                            okBtn.textContent = 'Aceptar';
+
+                            var okHandler = function () { cleanup(); resolve(true); };
+                            var cancelHandler = function () { cleanup(); resolve(false); };
+
+                            function cleanup() {
+                                okBtn.removeEventListener('click', okHandler);
+                                cancelBtn.removeEventListener('click', cancelHandler);
+                                modalInstance && modalInstance.hide();
+                            }
+
+                            okBtn.addEventListener('click', okHandler);
+                            cancelBtn.addEventListener('click', cancelHandler);
+                            modalInstance && modalInstance.show();
+                        } catch (e) {
+                            // fallback to native confirm
+                            try { resolve(window._nativeConfirm(message)); } catch (ex) { resolve(false); }
+                        }
+                    }
+
+                    if (initModalIfReady()) showConfirm();
+                    else {
+                        queue.push({ message: message, title: title });
+                        var poll2 = setInterval(function () { if (initModalIfReady()) { clearInterval(poll2); showConfirm(); } }, 200);
+                        setTimeout(function () { clearInterval(poll2); if (!modalInstance) { try { resolve(window._nativeConfirm(message)); } catch (e) { resolve(false); } } }, 2000);
+                    }
+                });
+            };
+
+            window.prompt = function (message, defaultValue, title) {
+                return new Promise(function (resolve) {
+                    function showPrompt() {
+                        try {
+                            var titleEl = document.getElementById('appAlertModalTitle');
+                            var bodyEl = document.getElementById('appAlertModalBody');
+                            var okBtn = document.getElementById('appAlertOkBtn');
+                            var cancelBtn = document.getElementById('appAlertCancelBtn');
+                            var promptWrapper = document.getElementById('appAlertModalPrompt');
+                            var promptInput = document.getElementById('appAlertModalInput');
+
+                            titleEl.textContent = title || (location.host + ' dice');
+                            bodyEl.textContent = message || '';
+                            promptWrapper && (promptWrapper.style.display = '');
+                            promptInput.value = defaultValue || '';
+                            cancelBtn && (cancelBtn.style.display = '');
+                            okBtn.textContent = 'Aceptar';
+
+                            var okHandler = function () { cleanup(); resolve(promptInput.value); };
+                            var cancelHandler = function () { cleanup(); resolve(null); };
+
+                            function cleanup() {
+                                okBtn.removeEventListener('click', okHandler);
+                                cancelBtn.removeEventListener('click', cancelHandler);
+                                modalInstance && modalInstance.hide();
+                            }
+
+                            okBtn.addEventListener('click', okHandler);
+                            cancelBtn.addEventListener('click', cancelHandler);
+                            modalInstance && modalInstance.show();
+                            setTimeout(function () { try { promptInput.focus(); } catch (e) { } }, 200);
+                        } catch (e) {
+                            try { resolve(window._nativePrompt(message, defaultValue)); } catch (ex) { resolve(null); }
+                        }
+                    }
+
+                    if (initModalIfReady()) showPrompt();
+                    else {
+                        queue.push({ message: message, title: title });
+                        var poll3 = setInterval(function () { if (initModalIfReady()) { clearInterval(poll3); showPrompt(); } }, 200);
+                        setTimeout(function () { clearInterval(poll3); if (!modalInstance) { try { resolve(window._nativePrompt(message, defaultValue)); } catch (e) { resolve(null); } } }, 2000);
+                    }
+                });
+            };
+        })();
+    </script>
+
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>
